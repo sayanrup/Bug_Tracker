@@ -78,6 +78,15 @@ powershell -ExecutionPolicy Bypass -File serve.ps1 -Port 5500
 Then open `http://localhost:5500/`. (This is only for local preview — GitHub
 Pages serves the static files directly, no server needed.)
 
+### Deploying updates
+
+`index.html` loads `style.css`, `sample-data.js`, and `app.js` with a `?v=N`
+query string. Browsers can aggressively cache these files on GitHub Pages, so
+**bump the `v=N` number in `index.html` on every deploy** that changes those
+files — otherwise returning visitors may keep running stale JS/CSS after a
+hard refresh isn't done. If a dashboard update doesn't seem to show up for a
+user, ask them to hard-refresh (Ctrl+Shift+R) first.
+
 ## Privacy
 
 Your bug data never leaves the browser — parsing happens entirely client-side
