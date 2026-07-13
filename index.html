@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bug Tracker Dashboard</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <h1>Bug Tracker Dashboard</h1>
+    <span class="subtitle" id="fileMeta">No file loaded</span>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-ghost" id="loadSampleBtn" type="button">Load sample data</button>
+    <label class="btn btn-primary" for="fileInput">Upload Excel / CSV</label>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+    <button class="btn btn-icon" id="settingsBtn" type="button" title="Settings" aria-label="Open settings">&#9881;</button>
+    <button class="btn btn-icon" id="themeBtn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">&#9789;</button>
+  </div>
+</header>
+
+<div id="emptyState" class="empty-state">
+  <p><strong>No data loaded yet.</strong></p>
+  <p>Upload your bug list export (.xlsx / .csv) or click "Load sample data" to preview the dashboard.</p>
+</div>
+
+<main id="dashboard" class="dashboard hidden">
+
+  <section class="filter-row" aria-label="Filters">
+    <div class="filter-group">
+      <label for="filterDateRange">Created date</label>
+      <select id="filterDateRange">
+        <option value="all">All time</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="mtd">Month to date</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="filterPriority">Priority</label>
+      <select id="filterPriority" multiple size="1"></select>
+    </div>
+    <div class="filter-group">
+      <label for="filterStatus">Status</label>
+      <select id="filterStatus" multiple size="1"></select>
+    </div>
+    <div class="filter-group">
+      <label for="filterProject">Project</label>
+      <select id="filterProject"><option value="">All</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="filterAssignee">Assignee</label>
+      <select id="filterAssignee"><option value="">All</option></select>
+    </div>
+    <div class="filter-group filter-search">
+      <label for="filterSearch">Search</label>
+      <input type="search" id="filterSearch" placeholder="Search ID or subject…">
+    </div>
+    <button class="btn btn-ghost" id="resetFiltersBtn" type="button">Reset</button>
+  </section>
+
+  <section class="kpi-row" aria-label="Key metrics">
+    <div class="kpi-tile kpi-headline" id="kpiClosureTat">
+      <span class="kpi-label">Bug Closure % within TAT</span>
+      <span class="kpi-value" id="kpiClosureTatValue">–</span>
+      <span class="kpi-sub" id="kpiClosureTatSub">Upload data to calculate</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-label">Total Bugs</span>
+      <span class="kpi-value" id="kpiTotal">–</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-label">Open Bugs</span>
+      <span class="kpi-value" id="kpiOpen">–</span>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-label">Closed Bugs</span>
+      <span class="kpi-value" id="kpiClosed">–</span>
+    </div>
+    <div class="kpi-tile kpi-critical" id="kpiBreached">
+      <span class="kpi-label">Breached (open, past TAT)</span>
+      <span class="kpi-value" id="kpiBreachedValue">–</span>
+      <span class="kpi-sub" id="kpiBreachedSub"></span>
+    </div>
+    <div class="kpi-tile">
+      <span class="kpi-label">Avg. Closure Time</span>
+      <span class="kpi-value" id="kpiAvgClosure">–</span>
+      <span class="kpi-sub">working days</span>
+    </div>
+  </section>
+
+  <section class="chart-grid">
+    <figure class="chart-card">
+      <figcaption>
+        <span>Closure % within TAT by Priority</span>
+        <button class="table-toggle" data-target="priorityTat">Table view</button>
+      </figcaption>
+      <div class="chart-canvas-wrap"><canvas id="chartPriorityTat"></canvas></div>
+      <div class="table-view hidden" id="table-priorityTat"></div>
+    </figure>
+
+    <figure class="chart-card">
+      <figcaption>
+        <span>Bugs by Status</span>
+        <button class="table-toggle" data-target="statusDist">Table view</button>
+      </figcaption>
+      <div class="chart-canvas-wrap"><canvas id="chartStatusDist"></canvas></div>
+      <div class="table-view hidden" id="table-statusDist"></div>
+    </figure>
+
+    <figure class="chart-card chart-card-wide">
+      <figcaption>
+        <span>Closure % within TAT — Monthly Trend</span>
+        <button class="table-toggle" data-target="trend">Table view</button>
+      </figcaption>
+      <div class="chart-canvas-wrap"><canvas id="chartTrend"></canvas></div>
+      <div class="table-view hidden" id="table-trend"></div>
+    </figure>
+
+    <figure class="chart-card chart-card-wide">
+      <figcaption>
+        <span>Open Bugs — On Track vs Breached, by Priority</span>
+        <button class="table-toggle" data-target="openAging">Table view</button>
+      </figcaption>
+      <div class="chart-canvas-wrap"><canvas id="chartOpenAging"></canvas></div>
+      <div class="table-view hidden" id="table-openAging"></div>
+    </figure>
+  </section>
+
+  <section class="table-card">
+    <div class="table-card-header">
+      <h2>Open &amp; Breached Bugs</h2>
+      <span class="muted" id="bugTableCount"></span>
+    </div>
+    <div class="table-scroll">
+      <table id="bugTable">
+        <thead>
+          <tr>
+            <th data-sort="id">ID</th>
+            <th data-sort="subject">Subject</th>
+            <th data-sort="priority">Priority</th>
+            <th data-sort="status">Status</th>
+            <th data-sort="created">Created</th>
+            <th data-sort="deadline">TAT Deadline</th>
+            <th data-sort="daysLeft">Days Left / Overdue</th>
+            <th data-sort="assignee">Assignee</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="bugTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div id="settingsOverlay" class="overlay hidden">
+  <div class="settings-panel" role="dialog" aria-label="Settings">
+    <div class="settings-header">
+      <h2>Settings</h2>
+      <button class="btn btn-icon" id="closeSettingsBtn" type="button" aria-label="Close settings">&times;</button>
+    </div>
+
+    <div class="settings-body">
+      <fieldset>
+        <legend>TAT (working days) by priority</legend>
+        <div class="settings-row">
+          <label for="tatHigh">High</label>
+          <input type="number" id="tatHigh" min="1" value="2">
+        </div>
+        <div class="settings-row">
+          <label for="tatMedium">Medium</label>
+          <input type="number" id="tatMedium" min="1" value="7">
+        </div>
+        <div class="settings-row">
+          <label for="tatLow">Low</label>
+          <input type="number" id="tatLow" min="1" value="30">
+        </div>
+        <p class="hint">All TAT windows count <strong>working days</strong> (Mon–Fri, excluding weekends and the holidays listed below).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Statuses counted as "closed"</legend>
+        <input type="text" id="closedStatuses" value="Closed, Rejected, Bugs Treatment">
+        <p class="hint">Comma-separated, case-insensitive. Any status not in this list is treated as open.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Public holidays (excluded from working-day count)</legend>
+        <p class="hint">No holidays are pre-loaded — add your organization's holiday dates below. Format: DD-MM-YYYY.</p>
+        <div class="holiday-add-row">
+          <input type="text" id="holidayInput" placeholder="DD-MM-YYYY">
+          <input type="text" id="holidayLabel" placeholder="Label (optional)">
+          <button class="btn btn-primary" id="addHolidayBtn" type="button">Add</button>
+        </div>
+        <ul id="holidayList" class="holiday-list"></ul>
+      </fieldset>
+
+      <div class="settings-actions">
+        <button class="btn btn-primary" id="applySettingsBtn" type="button">Apply &amp; Recalculate</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mappingOverlay" class="overlay hidden">
+  <div class="settings-panel" role="dialog" aria-label="Column mapping">
+    <div class="settings-header">
+      <h2>Confirm column mapping</h2>
+      <button class="btn btn-icon" id="closeMappingBtn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div class="settings-body">
+      <p class="hint">We auto-detected these columns from your file. Adjust any that look wrong, then continue.</p>
+      <div id="mappingFields" class="mapping-fields"></div>
+      <div class="settings-actions">
+        <button class="btn btn-primary" id="confirmMappingBtn" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/js/sample-data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
