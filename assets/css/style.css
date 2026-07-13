@@ -235,6 +235,8 @@ body {
 .table-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .table-card-header h2 { font-size: 15px; margin: 0; }
 .table-scroll { overflow-x: auto; }
+.table-scroll-tall { max-height: 520px; overflow-y: auto; }
+.table-scroll-tall thead th { position: sticky; top: 0; background: var(--surface-1); z-index: 1; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 thead th {
   text-align: left;
@@ -256,6 +258,7 @@ tbody tr.row-breached { background: color-mix(in srgb, var(--status-critical) 8%
 .tag-breached { background: color-mix(in srgb, var(--status-critical) 15%, transparent); color: var(--status-critical); }
 .tag-ontrack { background: color-mix(in srgb, var(--status-good) 15%, transparent); color: var(--status-good); }
 .tag-accepted { background: color-mix(in srgb, var(--status-warning) 20%, transparent); color: #8a5a00; }
+.tag-na { background: transparent; color: var(--text-muted); border: 1px solid var(--baseline); }
 .btn-link { border: none; background: transparent; color: var(--series-1); cursor: pointer; font-size: 12px; padding: 0; text-decoration: underline; white-space: nowrap; }
 
 /* Overlays / settings panel */

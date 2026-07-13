@@ -156,6 +156,32 @@
     </div>
   </section>
 
+  <section class="table-card">
+    <div class="table-card-header">
+      <h2>All Bugs</h2>
+      <span class="muted" id="allBugsCount"></span>
+    </div>
+    <div class="table-scroll table-scroll-tall">
+      <table id="allBugsTable">
+        <thead>
+          <tr>
+            <th data-sort="id">ID</th>
+            <th data-sort="subject">Subject</th>
+            <th data-sort="priority">Priority</th>
+            <th data-sort="status">Status</th>
+            <th data-sort="created">Created</th>
+            <th data-sort="closedDateRaw">Closed</th>
+            <th data-sort="deadline">TAT Deadline</th>
+            <th data-sort="tatResultSort">TAT Result</th>
+            <th data-sort="assignee">Assignee</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="allBugsTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
 </main>
 
 <div id="settingsOverlay" class="overlay hidden">

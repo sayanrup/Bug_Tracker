@@ -437,6 +437,7 @@
     renderTrendChart(filtered);
     renderOpenAgingChart(filtered);
     renderBugTable(filtered);
+    renderAllBugsTable(filtered);
   }
 
   function renderKpis(list) {
@@ -724,7 +725,7 @@
     }).join("");
   }
 
-  document.getElementById("bugTableBody").addEventListener("click", (e) => {
+  function handleBreachActionClick(e) {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
     const id = btn.dataset.id;
@@ -738,17 +739,93 @@
     }
     bugs = computeDerived(bugs);
     renderAll();
-  });
+  }
+  document.getElementById("bugTableBody").addEventListener("click", handleBreachActionClick);
+  document.getElementById("allBugsTableBody").addEventListener("click", handleBreachActionClick);
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   document.querySelectorAll("#bugTable thead th").forEach((th) => {
+    const key = th.dataset.sort;
+    if (!key) return;
     th.addEventListener("click", () => {
-      const key = th.dataset.sort;
       if (sortState.key === key) sortState.dir *= -1;
       else { sortState.key = key; sortState.dir = 1; }
+      renderAll();
+    });
+  });
+
+  /* ---------------------------------------------------------------------
+   * All Bugs table (every bug, closed + open, with TAT result)
+   * ------------------------------------------------------------------- */
+  let allBugsSortState = { key: "created", dir: -1 };
+
+  function tatResultInfo(b) {
+    if (!b.tatApplicable) return { label: "N/A", cls: "tag-na", rank: 5 };
+    if (b.isClosed) {
+      if (b.withinTAT === true) return { label: "Met TAT", cls: "tag-ontrack", rank: 3 };
+      if (b.withinTAT === false) return { label: "Missed TAT", cls: "tag-breached", rank: 0 };
+      return { label: "No closure date", cls: "tag-na", rank: 4 };
+    }
+    if (b.breachAccepted) return { label: "Breach Accepted", cls: "tag-accepted", rank: 1 };
+    if (b.breached) return { label: "Breached", cls: "tag-breached", rank: 0 };
+    return { label: "On Track", cls: "tag-ontrack", rank: 2 };
+  }
+
+  function renderAllBugsTable(list) {
+    const rows = list.map((b) => ({ ...b, tatInfo: tatResultInfo(b) }));
+
+    rows.sort((a, b) => {
+      let av, bv;
+      if (allBugsSortState.key === "tatResultSort") {
+        av = a.tatInfo.rank; bv = b.tatInfo.rank;
+      } else {
+        av = a[allBugsSortState.key]; bv = b[allBugsSortState.key];
+      }
+      if (av instanceof Date) av = av.getTime();
+      if (bv instanceof Date) bv = bv.getTime();
+      if (av === null || av === undefined) av = -Infinity;
+      if (bv === null || bv === undefined) bv = -Infinity;
+      if (typeof av === "string") return av.localeCompare(bv) * allBugsSortState.dir;
+      return (av - bv) * allBugsSortState.dir;
+    });
+
+    document.getElementById("allBugsCount").textContent = `${rows.length} bug(s)`;
+    const tbody = document.getElementById("allBugsTableBody");
+    tbody.innerHTML = rows.map((b) => {
+      const priorityTag = `<span class="tag tag-${b.priority.toLowerCase()}">${b.priority}</span>`;
+      const tatTag = `<span class="tag ${b.tatInfo.cls}">${escapeHtml(b.tatInfo.label)}</span>`;
+      let action = "";
+      if (!b.isClosed) {
+        if (b.breachAccepted) {
+          action = `<button class="btn-link" data-action="undo-breach" data-id="${escapeHtml(b.id)}" title="${escapeHtml(b.breachAcceptedNote || "")}">Undo accept</button>`;
+        } else if (b.breached) {
+          action = `<button class="btn-link" data-action="accept-breach" data-id="${escapeHtml(b.id)}">Accept breach</button>`;
+        }
+      }
+      return `<tr>
+        <td>${b.id}</td>
+        <td>${escapeHtml(b.subject)}</td>
+        <td>${priorityTag}</td>
+        <td>${escapeHtml(b.status)}</td>
+        <td>${formatDMY(b.created)}</td>
+        <td>${b.isClosed && b.closedDateRaw ? formatDMY(b.closedDateRaw) : "–"}</td>
+        <td>${b.deadline ? formatDMY(b.deadline) : "–"}</td>
+        <td>${tatTag}</td>
+        <td>${escapeHtml(b.assignee)}</td>
+        <td>${action}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  document.querySelectorAll("#allBugsTable thead th").forEach((th) => {
+    const key = th.dataset.sort;
+    if (!key) return;
+    th.addEventListener("click", () => {
+      if (allBugsSortState.key === key) allBugsSortState.dir *= -1;
+      else { allBugsSortState.key = key; allBugsSortState.dir = 1; }
       renderAll();
     });
   });
